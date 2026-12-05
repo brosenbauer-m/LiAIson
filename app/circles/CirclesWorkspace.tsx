@@ -317,18 +317,14 @@ export default function CirclesWorkspace({
   // With a mouse the whole row drags; on touch screens the grip handle does
   // (so the list still scrolls). The page scrolls along near the screen edges.
 
-  // Touch: tapping a row selects it (mouse presses select in onRowPointerUp).
-  const lastPointer = useRef('mouse')
-  const onRowClick = (e: React.MouseEvent, kind: Kind, id: string) => {
-    if (lastPointer.current === 'mouse' || (e.target as HTMLElement).closest('input, button, a, [data-grip]')) return
-    togglePick(kind, id)
-  }
+  // Owner decision 2026-12-05: the checkbox selects (a tap on the row doesn't);
+  // the ⋮ handle opens the row's menu (move to…, remove…) on every device.
+  // With a mouse the row can also be dragged onto a circle.
+  const onRowClick = () => {}
 
   const onRowPointerDown = (e: React.PointerEvent, kind: Kind, id: string) => {
-    lastPointer.current = e.pointerType
-    const fromHandle = !!(e.target as HTMLElement).closest('[data-grip]')
-    if (e.button > 0 || (e.pointerType !== 'mouse' && !fromHandle)) return
-    if (!fromHandle && (e.target as HTMLElement).closest('input, button, a, select')) return
+    if (e.button > 0 || e.pointerType !== 'mouse') return
+    if ((e.target as HTMLElement).closest('input, button, a, select, [data-grip]')) return
     e.currentTarget.setPointerCapture(e.pointerId)
     press.current = { kind, id, x: e.clientX, y: e.clientY, started: false }
   }
@@ -347,10 +343,7 @@ export default function CirclesWorkspace({
     const p = press.current
     press.current = null
     if (!p) return
-    if (!p.started) {
-      togglePick(p.kind, p.id)
-      return
-    }
+    if (!p.started) return
     const target = boardRef.current?.hitTest(e.clientX, e.clientY) ?? null
     const drag = panelDrag
     setPanelDrag(null)
@@ -437,23 +430,24 @@ export default function CirclesWorkspace({
   const circleChip = (label: string) => (
     <span className="inline-flex items-center max-w-[10rem] truncate rounded-full bg-accent-tint px-3 py-1 text-xs font-medium text-accent">{label}</span>
   )
-  const grip = (label: string) => (
-    <span
+  const grip = (label: string, onOpen: (e: React.MouseEvent) => void) => (
+    <button
+      type="button"
       data-grip
-      role="img"
-      aria-label={`Drag ${label} onto a circle`}
-      className="ml-auto flex-shrink-0 p-1.5 -mr-1 rounded-lg text-text-muted hover:text-accent touch-none cursor-grab"
+      aria-label={`Options for ${label}`}
+      onClick={onOpen}
+      className="ml-auto flex-shrink-0 p-2 -mr-1 rounded-lg text-text-muted hover:text-accent hover:bg-accent-tint"
     >
       <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
         <circle cx="5" cy="3" r="1.2" /><circle cx="9" cy="3" r="1.2" /><circle cx="5" cy="7" r="1.2" /><circle cx="9" cy="7" r="1.2" /><circle cx="5" cy="11" r="1.2" /><circle cx="9" cy="11" r="1.2" />
       </svg>
-    </span>
+    </button>
   )
   const actionBar = (kind: Kind, count: number) => (
     <div className="border-t border-border p-3 space-y-2 bg-surface/60 rounded-b-3xl">
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className="font-medium text-text-primary">{count} selected</span>
-        <span className="text-text-muted">Drag them onto a circle</span>
+        <span className="text-text-muted"><span className="hidden md:inline">Drag them onto a circle, or use ⋮</span><span className="md:hidden">Use ⋮ to move them</span></span>
         <button type="button" onClick={() => (kind === 'people' ? setPickedPeople(new Set()) : setPickedSections(new Set()))} className="ml-auto text-text-secondary hover:text-text-primary">
           Clear
         </button>
@@ -486,7 +480,7 @@ export default function CirclesWorkspace({
             <li
               key={p.userId}
               onPointerDown={e => onRowPointerDown(e, 'people', p.userId)}
-              onClick={e => onRowClick(e, 'people', p.userId)}
+              onClick={onRowClick}
               onContextMenu={e => personMenu(p, e)}
               onPointerMove={onRowPointerMove}
               onPointerUp={onRowPointerUp}
@@ -505,7 +499,7 @@ export default function CirclesWorkspace({
                 <Link href={`/${p.username}`} className="inline-block max-w-full align-top text-sm font-medium text-text-primary truncate hover:underline">{p.name}</Link> <TierMark plan={p.plan} />
                 <p className="text-[11px] text-text-muted truncate">{homeOf(p)}</p>
               </div>
-              {grip(p.name)}
+              {grip(p.name, e => personMenu(p, e))}
             </li>
           )
         })}
@@ -533,7 +527,7 @@ export default function CirclesWorkspace({
             <li
               key={s.id}
               onPointerDown={e => onRowPointerDown(e, 'sections', s.id)}
-              onClick={e => onRowClick(e, 'sections', s.id)}
+              onClick={onRowClick}
               onContextMenu={e => sectionMenu(s, e)}
               onPointerMove={onRowPointerMove}
               onPointerUp={onRowPointerUp}
@@ -551,7 +545,7 @@ export default function CirclesWorkspace({
                 <p className="text-sm font-medium text-text-primary truncate">{s.label}</p>
                 <p className="text-[11px] text-text-muted tabular-nums">{s.chars.toLocaleString('en-GB')} characters</p>
               </div>
-              {grip(s.label)}
+              {grip(s.label, e => sectionMenu(s, e))}
             </li>
           )
         })}

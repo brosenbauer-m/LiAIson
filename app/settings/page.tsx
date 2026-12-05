@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import ProfileSection from '@/components/settings/ProfileSection'
@@ -17,10 +17,39 @@ import PasswordForm from '@/components/settings/PasswordForm'
 // Privacy, Subscription (tier with usage, credits and limit; payment method;
 // invoices), then signing out and deleting the account.
 
-const card = 'bg-card border border-border rounded-2xl p-6 sm:p-8 shadow-soft'
-
-function SectionTitle({ id, children }: { id?: string; children: React.ReactNode }) {
-  return <h2 id={id} className="font-display text-2xl text-text-primary scroll-mt-24">{children}</h2>
+// Each part of Settings folds up (owner request 2026-12-05): closed when the
+// page opens, unless a link points into it (/settings#subscription, #payment).
+function Section({ id, title, hashes = [], children }: { id: string; title: string; hashes?: string[]; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    const wanted = [id, ...hashes]
+    const check = () => {
+      const h = window.location.hash.replace('#', '')
+      if (wanted.includes(h)) {
+        setOpen(true)
+        setTimeout(() => document.getElementById(h)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+      }
+    }
+    check()
+    window.addEventListener('hashchange', check)
+    return () => window.removeEventListener('hashchange', check)
+  }, [id, hashes])
+  return (
+    <section id={id} className="scroll-mt-24 rounded-2xl border border-border bg-card shadow-soft">
+      <button
+        type="button"
+        onClick={() => setOpen(o => !o)}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left"
+      >
+        <span className="font-display text-2xl text-text-primary">{title}</span>
+        <span className={`h-7 w-7 flex-shrink-0 rounded-full border border-border flex items-center justify-center text-text-secondary transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M2 4.5 6 8.5l4-4" /></svg>
+        </span>
+      </button>
+      {open && <div className="border-t border-border px-6 py-6 sm:px-8 sm:py-8 space-y-8">{children}</div>}
+    </section>
+  )
 }
 
 export default function SettingsPage() {
@@ -83,34 +112,24 @@ export default function SettingsPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="max-w-2xl mx-auto px-4 py-12 space-y-10">
+      <div className="max-w-2xl mx-auto px-4 py-12 space-y-4">
         <h1 className="text-4xl font-display font-medium tracking-tight text-text-primary">Settings</h1>
 
-        <section className="space-y-4">
-          <SectionTitle id="profile">Profile</SectionTitle>
-          <div className={card}><ProfileSection /></div>
-        </section>
+        <Section id="profile" title="Profile"><ProfileSection /></Section>
 
-        <section className="space-y-4">
-          <SectionTitle id="privacy">Profile Privacy</SectionTitle>
-          <div className={card}><PrivacySection /></div>
-        </section>
+        <Section id="privacy" title="Profile Privacy"><PrivacySection /></Section>
 
-        <section className="space-y-4">
-          <SectionTitle id="subscription">Subscription</SectionTitle>
-          <div className={`${card} space-y-8`}>
-            <TierSection />
-            <div className="border-t border-border pt-8"><SpendingLimitCard bare /></div>
-            <div className="border-t border-border pt-8"><MonthlyBillCard bare /></div>
-            <div className="border-t border-border pt-8"><CreditBalanceCard bare /></div>
-            <div className="border-t border-border pt-8"><RedeemCodeCard /></div>
-          </div>
-          <div id="payment" className={`${card} scroll-mt-24`}><PaymentMethodCard bare /></div>
-        </section>
+        <Section id="subscription" title="Subscription" hashes={['payment']}>
+          <TierSection />
+          <div className="border-t border-border pt-8"><SpendingLimitCard bare /></div>
+          <div className="border-t border-border pt-8"><MonthlyBillCard bare /></div>
+          <div className="border-t border-border pt-8"><CreditBalanceCard bare /></div>
+          <div className="border-t border-border pt-8"><RedeemCodeCard /></div>
+          <div id="payment" className="border-t border-border pt-8 scroll-mt-24"><PaymentMethodCard bare /></div>
+        </Section>
 
-        <section className="space-y-4">
-          <SectionTitle>Account</SectionTitle>
-          <div className={`${card} space-y-6`}>
+        <Section id="account" title="Account">
+          <div className="space-y-6">
             <PasswordForm />
             <div className="border-t border-border pt-6 flex items-center justify-between gap-4">
               <div>
@@ -183,7 +202,7 @@ export default function SettingsPage() {
               )}
             </div>
           </div>
-        </section>
+        </Section>
       </div>
     </div>
   )

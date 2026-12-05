@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import CopyButton from '@/components/ui/CopyButton'
+import ShareToBio from '@/components/dashboard/ShareToBio'
 import VisitorInsights from './VisitorInsights'
 import NotificationsWidget from './NotificationsWidget'
 import type { ConnectionRequest } from '../connections/ConnectionRequests'
@@ -63,6 +64,7 @@ export default async function DashboardPage() {
               Open LiAIson
             </Link>
           </div>
+          <ShareToBio url={profileUrl} />
         </div>
 
         <VisitorInsights />

@@ -29,6 +29,8 @@ type Bubble = {
   interest: SimilarityInterest
   lines: string[]
   r: number
+  // Text size factor (shrinks with the bubbles on small screens).
+  fs: number
   x: number
   y: number
   tx: number
@@ -184,9 +186,12 @@ function layout(people: ChartPerson[], interests: SimilarityInterest[], W: numbe
     const share = Math.sqrt(topicWeight(interest) / maxWeight)
     const lo = (pair ? 22 : 26) * scale
     const hi = (pair ? 54 : 78) * scale
-    const r = Math.min(minR ? 84 : 66, Math.max(lo + (hi - lo) * share, (longest * CHAR_W * (small ? 0.92 : 1)) / 2 + 9, lines.length > 1 ? 30 * scale : 0, minR * scale))
+    // The text shrinks with the bubbles (down to about 70%), so many topics
+    // still fit on a phone without overlapping (owner request 2026-12-05).
+    const fs = Math.max(0.7, Math.min(1, scale))
+    const r = Math.min(minR ? 84 : 66, Math.max(lo + (hi - lo) * share, ((longest * CHAR_W * (small ? 0.92 : 1)) / 2 + 9) * fs, lines.length > 1 ? 30 * scale : 0, minR * scale))
     const angle = i * 2.399963
-    return { interest, lines, r, x: tx + Math.cos(angle) * 6, y: ty + Math.sin(angle) * 6, tx, ty, kind, owner: kind === 'one' ? members[0] : undefined, band }
+    return { interest, lines, r, fs, x: tx + Math.cos(angle) * 6, y: ty + Math.sin(angle) * 6, tx, ty, kind, owner: kind === 'one' ? members[0] : undefined, band }
   })
 
   const obstacles = pair ? [] : nodes.map(n => ({ x: n.x, y: n.y, r: NODE_R + 26 }))
@@ -260,7 +265,7 @@ function layout(people: ChartPerson[], interests: SimilarityInterest[], W: numbe
 
   let scale = (small ? 0.82 : 1) * (interests.length > 14 ? 0.9 : 1)
   let bubbles = make(scale)
-  for (let tries = 0; tries < 6 && settle(bubbles) > 0; tries++) {
+  for (let tries = 0; tries < 12 && settle(bubbles) > 0; tries++) {
     scale *= 0.9
     bubbles = make(scale)
   }
@@ -555,12 +560,12 @@ export default function BubbleChart({
                           aria-pressed={isActive}
                           aria-label={label}
                           className={faceClass}
-                          style={{ fontSize: FONT * (W < 520 ? 0.95 : 1), fontWeight: isShared ? 600 : 500 }}
+                          style={{ fontSize: FONT * (W < 520 ? 0.95 : 1) * b.fs, fontWeight: isShared ? 600 : 500 }}
                         >
                           <span className={`flex flex-col items-center max-w-full transition-transform duration-300 ${onLearnMore ? `group-hover:-translate-y-2.5 ${isActive ? '-translate-y-2.5' : ''}` : ''}`}>{face}</span>
                         </button>
                       ) : (
-                        <span className={faceClass} style={{ fontSize: FONT * (W < 520 ? 0.95 : 1), fontWeight: 500 }} aria-label={label} role="img">
+                        <span className={faceClass} style={{ fontSize: FONT * (W < 520 ? 0.95 : 1) * b.fs, fontWeight: 500 }} aria-label={label} role="img">
                           {face}
                         </span>
                       )}

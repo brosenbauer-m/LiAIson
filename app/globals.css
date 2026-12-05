@@ -42,6 +42,12 @@ body {
 body {
   caret-color: transparent;
 }
+/* Long placeholders are cut with … instead of running out of the field (phones). */
+input::placeholder, textarea::placeholder {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
 input, textarea, select, [contenteditable="true"] {
   caret-color: auto;
 }

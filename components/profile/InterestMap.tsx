@@ -1,14 +1,15 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useReducedMotion } from 'framer-motion'
 import { openContextMenu } from '@/components/ui/ContextMenu'
 
 // "What Matters to {name}" under the profile and chat on a LiAIson page (owner
-// decisions 2026-10-27; /api/interests/[username]). Floating bubbles without a
-// box, sized by how much each topic matters to them (relative to their own
-// biggest topic), never overlapping. Opens by itself when the page opens: a
+// decisions 2026-10-27; /api/interests/[username]). A wheel of topics in one
+// row (owner request 2026-12-05): the middle one is biggest and they get
+// smaller towards the sides; spin it with the mouse wheel, a swipe or by
+// tapping a topic. Darker = matters more to them. Opens by itself when the page opens: a
 // kept map is free, otherwise it is made at once and paid by the viewer like a
 // message. Can be folded away (remembered on this device); while folded,
 // nothing is loaded or made. Ambivert and up only. Tapping a bubble puts a
@@ -16,7 +17,6 @@ import { openContextMenu } from '@/components/ui/ContextMenu'
 // and no topics at all.
 
 type Topic = { label: string; score: number }
-type Placed = Topic & { x: number; y: number; r: number }
 type State =
   | { kind: 'loading' }
   | { kind: 'working' }
@@ -27,88 +27,17 @@ type State =
 
 const OPEN_KEY = 'liaison:interest-map-open'
 
-function drift(id: string): React.CSSProperties {
-  let h = 0
-  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0
-  return { animationDuration: `${6.5 + (h % 30) / 10}s`, animationDelay: `-${(h % 70) / 10}s` }
-}
-
-// Spread across the whole width, under both the profile and the chat (owner
-// request 2026-10-28: not clustered in the middle). Each topic gets its own
-// spot along the row (big and small ones mixed, alternating a little up and
-// down), then bubbles are pushed apart. If they can't all fit, every bubble
-// shrinks a little (same proportions) and it tries again, so none overlap.
-const radius = (score: number, max: number) => 18 + 38 * Math.sqrt(score / max)
-
-function place(topics: Topic[], W: number, H: number): Placed[] {
-  const max = Math.max(1, ...topics.map(t => t.score))
-  // Mix sizes along the row: biggest, smallest, second biggest, ...
-  const bySize = [...topics].sort((a, b) => b.score - a.score)
-  const mixed: Topic[] = []
-  for (let lo = 0, hi = bySize.length - 1; lo <= hi; lo++, hi--) {
-    mixed.push(bySize[lo])
-    if (lo !== hi) mixed.push(bySize[hi])
-  }
-  const n = mixed.length
-  const attempt = (scale: number): { out: Placed[]; worst: number } => {
-    const slots = mixed.map((_, i) => ({ x: W * (i + 0.5) / n, y: H / 2 + (i % 2 ? 1 : -1) * H * 0.18 }))
-    const out: Placed[] = mixed.map((t, i) => ({ ...t, r: radius(t.score, max) * scale, ...slots[i] }))
-    for (let step = 0; step < 320; step++) {
-      out.forEach((b, i) => {
-        b.x += (slots[i].x - b.x) * 0.04
-        b.y += (H / 2 - b.y) * 0.02
-      })
-      for (let i = 0; i < out.length; i++) {
-        for (let j = i + 1; j < out.length; j++) {
-          const a = out[i]
-          const b = out[j]
-          const dx = b.x - a.x
-          const dy = b.y - a.y
-          const dist = Math.hypot(dx, dy) || 0.01
-          const overlap = a.r + b.r + 8 - dist
-          if (overlap > 0) {
-            a.x -= (dx / dist) * overlap / 2
-            a.y -= (dy / dist) * overlap / 2
-            b.x += (dx / dist) * overlap / 2
-            b.y += (dy / dist) * overlap / 2
-          }
-        }
-      }
-      for (const b of out) {
-        b.x = Math.min(W - b.r - 4, Math.max(b.r + 4, b.x))
-        b.y = Math.min(H - b.r - 6, Math.max(b.r + 6, b.y))
-      }
-    }
-    let worst = 0
-    for (let i = 0; i < out.length; i++) {
-      for (let j = i + 1; j < out.length; j++) {
-        worst = Math.max(worst, out[i].r + out[j].r + 2 - Math.hypot(out[j].x - out[i].x, out[j].y - out[i].y))
-      }
-    }
-    return { out, worst }
-  }
-  let scale = 1
-  let best = attempt(scale)
-  for (let tries = 0; tries < 10 && best.worst > 0; tries++) {
-    scale *= 0.9
-    best = attempt(scale)
-  }
-  return best.out
-}
-
-// Tall enough for the bubbles at this width: a low band on wide screens,
-// taller on phones where they have to stack.
-function mapHeight(topics: Topic[], W: number): number {
-  const max = Math.max(1, ...topics.map(t => t.score))
-  const area = topics.reduce((sum, t) => sum + Math.PI * radius(t.score, max) ** 2, 0)
-  return Math.round(Math.min(480, Math.max(200, (area * 2) / Math.max(1, W))))
-}
-
 export default function InterestMap({ username, firstName, signedIn }: { username: string; firstName: string; signedIn: boolean }) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
   const reduceMotion = useReducedMotion()
   const [open, setOpen] = useState(true)
+  // Wheel position: which topic is in the middle (can be in between while spinning).
+  const [pos, setPos] = useState(0)
+  const posRef = useRef(0)
+  const velocity = useRef(0)
+  const anim = useRef(0)
+  const drag = useRef<{ x: number; pos: number; moved: boolean; last: number; lastT: number } | null>(null)
   const [state, setState] = useState<State>({ kind: 'loading' })
 
   // The folded/open choice is remembered on this device.
@@ -167,19 +96,117 @@ export default function InterestMap({ username, firstName, signedIn }: { usernam
     return () => { cancelled = true }
   }, [signedIn, open, loaded, username])
 
-  // Laid out in a roomy area, then trimmed to the bubbles (no empty band
-  // above or below them).
-  const { placed, H } = useMemo(() => {
-    if (state.kind !== 'map' || width <= 0) return { placed: [] as Placed[], H: 0 }
-    const out = place(state.topics, width, mapHeight(state.topics, width))
-    if (!out.length) return { placed: out, H: 0 }
-    const top = Math.min(...out.map(b => b.y - b.r)) - 8
-    const bottom = Math.max(...out.map(b => b.y + b.r)) + 10
-    return { placed: out.map(b => ({ ...b, y: b.y - top })), H: Math.round(bottom - top) }
-  }, [state, width])
+  const topics = state.kind === 'map' ? state.topics : []
+  const count = topics.length
+  const maxScore = Math.max(1, ...topics.map(t => t.score))
+  // With four or more topics the wheel goes round and round; with fewer it
+  // just stops at the ends.
+  const loops = count >= 4
+  const clamp = useCallback((p: number) => (loops ? p : Math.max(-0.4, Math.min(Math.max(1, count) - 0.6, p))), [loops, count])
+  // Where a topic sits relative to the middle, the short way round.
+  const offset = (i: number, p: number) => {
+    let d = i - p
+    if (loops) { d = ((d % count) + count) % count; if (d > count / 2) d -= count }
+    return d
+  }
+
+  // Spacing between topics and the biggest size, from the width.
+  const step = Math.max(76, Math.min(128, width / 5.2))
+  const big = Math.max(56, Math.min(104, width / 6.2))
+  const H = Math.round(big * 1.35)
+
+  const setPosition = useCallback((p: number) => {
+    posRef.current = p
+    setPos(p)
+  }, [])
+
+  // Glides to the nearest topic (or keeps the momentum of a flick first).
+  const glide = useCallback(() => {
+    cancelAnimationFrame(anim.current)
+    const tick = () => {
+      let p = posRef.current
+      let v = velocity.current
+      if (Math.abs(v) > 0.002) {
+        p += v
+        v *= 0.92
+      } else {
+        v = 0
+        const target = Math.round(p)
+        const d = target - p
+        if (Math.abs(d) < 0.002) { setPosition(target); return }
+        p += d * 0.18
+      }
+      velocity.current = v
+      setPosition(clamp(p))
+      anim.current = requestAnimationFrame(tick)
+    }
+    anim.current = requestAnimationFrame(tick)
+  }, [setPosition, clamp])
+
+  useEffect(() => () => cancelAnimationFrame(anim.current), [])
+
+  const spinTo = (i: number) => {
+    velocity.current = 0
+    cancelAnimationFrame(anim.current)
+    const from = posRef.current
+    const to = from + offset(i, from)
+    let start = -1
+    const dur = reduceMotion ? 0 : 420
+    const tick = (now: number) => {
+      if (start < 0) start = now
+      const t = dur ? Math.min(1, (now - start) / dur) : 1
+      const e = 1 - Math.pow(1 - t, 3)
+      setPosition(from + (to - from) * e)
+      if (t < 1) anim.current = requestAnimationFrame(tick)
+    }
+    anim.current = requestAnimationFrame(tick)
+  }
+
+  const onWheel = (e: React.WheelEvent) => {
+    if (count < 2) return
+    e.preventDefault()
+    const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
+    cancelAnimationFrame(anim.current)
+    velocity.current = 0
+    setPosition(clamp(posRef.current + delta / (step * 1.4)))
+    clearTimeout((onWheel as unknown as { t?: number }).t)
+    ;(onWheel as unknown as { t?: number }).t = window.setTimeout(glide, 90)
+  }
+
+  const onPointerDown = (e: React.PointerEvent) => {
+    if (count < 2) return
+    cancelAnimationFrame(anim.current)
+    velocity.current = 0
+    drag.current = { x: e.clientX, pos: posRef.current, moved: false, last: e.clientX, lastT: performance.now() }
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+  const onPointerMove = (e: React.PointerEvent) => {
+    const d = drag.current
+    if (!d) return
+    const dx = e.clientX - d.x
+    if (Math.abs(dx) > 4) d.moved = true
+    const now = performance.now()
+    const dt = Math.max(1, now - d.lastT)
+    velocity.current = -((e.clientX - d.last) / dt) * (16 / step)
+    d.last = e.clientX
+    d.lastT = now
+    setPosition(clamp(d.pos - dx / step))
+  }
+  const onPointerUp = () => {
+    if (!drag.current) return
+    const moved = drag.current.moved
+    drag.current = null
+    if (!moved) velocity.current = 0
+    glide()
+  }
 
   const ask = (topic: string) => {
     window.dispatchEvent(new CustomEvent('liaison:prefill-chat', { detail: `Tell me more about ${firstName}'s interest in ${topic}.` }))
+  }
+  const tap = (i: number, label: string) => {
+    if (drag.current?.moved) return
+    if (Math.abs(offset(i, posRef.current)) < 0.5) ask(label)
+    else spinTo(i)
   }
 
   if (!signedIn) {
@@ -202,28 +229,55 @@ export default function InterestMap({ username, firstName, signedIn }: { usernam
         <span className="w-6 h-6 rounded-full border border-border flex items-center justify-center text-base leading-none" aria-hidden="true">{open ? '−' : '+'}</span>
       </button>
       {open && (
-        <div ref={wrapRef} className="relative mt-2 w-full" style={{ height: state.kind === 'map' ? H : undefined }}>
-          {state.kind === 'map' && placed.map(t => {
-            // Darker for what matters most to them (relative to their own topics).
-            const share = t.score / Math.max(1, ...state.topics.map(x => x.score))
-            const tone = share > 0.8 ? 'bg-accent text-white border-accent' : share > 0.5 ? 'bg-[#8C6A52] text-white border-[#8C6A52]' : 'bg-accent-tint text-text-primary border-accent/20'
-            return (
-              <span key={t.label} className="absolute" style={{ left: t.x - t.r, top: t.y - t.r, width: t.r * 2, height: t.r * 2 }}>
-                <span className={`absolute inset-0 ${reduceMotion ? '' : 'animate-bob'}`} style={drift(t.label)}>
+        <div ref={wrapRef} className="relative mt-2 w-full">
+          {state.kind === 'map' && width > 0 && (
+            <div
+              className="relative w-full overflow-hidden select-none cursor-grab active:cursor-grabbing"
+              style={{ height: H, touchAction: 'pan-y' }}
+              onWheel={onWheel}
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={onPointerUp}
+              onPointerCancel={onPointerUp}
+              role="listbox"
+              aria-label="Topics"
+            >
+              {topics.map((t, i) => {
+                const d = offset(i, pos) // distance from the middle, in topics
+                if (Math.abs(d) > width / step / 2 + 1) return null
+                // Biggest in the middle, smaller and lower-contrast towards the sides.
+                const size = big * Math.max(0.42, 1 - Math.abs(d) * 0.22)
+                const x = width / 2 + d * step
+                const share = t.score / maxScore
+                const tone = share > 0.8 ? 'bg-accent text-white border-accent' : share > 0.5 ? 'bg-[#8C6A52] text-white border-[#8C6A52]' : 'bg-accent-tint text-text-primary border-accent/20'
+                const longest = Math.max(...t.label.split(' ').map(w => w.length))
+                const inMiddle = Math.abs(d) < 0.5
+                return (
                   <button
+                    key={t.label}
                     type="button"
-                    onClick={() => ask(t.label)}
+                    role="option"
+                    aria-selected={inMiddle}
+                    onClick={() => tap(i, t.label)}
                     onContextMenu={e => openContextMenu(e, [{ heading: t.label }, { label: 'Ask About This', onSelect: () => ask(t.label) }])}
-                    title={`Ask about ${t.label}`}
-                    className={`absolute inset-0 rounded-full border font-medium leading-tight px-1 flex items-center justify-center text-center transition-transform duration-300 hover:scale-110 shadow-[0_2px_8px_rgba(43,30,22,0.1)] ${tone}`}
-                    style={{ fontSize: Math.max(8, Math.min(12, (t.r * 2 - 8) / (Math.max(...t.label.split(' ').map(w => w.length)) * 0.62))) }}
+                    title={inMiddle ? `Ask about ${t.label}` : t.label}
+                    className={`absolute top-1/2 rounded-full border font-medium leading-tight px-1 flex items-center justify-center text-center shadow-[0_2px_8px_rgba(43,30,22,0.1)] ${tone}`}
+                    style={{
+                      left: x - size / 2,
+                      marginTop: -size / 2,
+                      width: size,
+                      height: size,
+                      opacity: Math.max(0.35, 1 - Math.abs(d) * 0.2),
+                      zIndex: 20 - Math.round(Math.abs(d)),
+                      fontSize: Math.max(8, Math.min(14, (size - 16) / (longest * 0.64))),
+                    }}
                   >
                     {t.label}
                   </button>
-                </span>
-              </span>
-            )
-          })}
+                )
+              })}
+            </div>
+          )}
           {(state.kind === 'loading' || state.kind === 'working') && (
             <p className="py-6 text-center text-sm text-text-muted animate-pulse">{state.kind === 'working' ? `Finding what matters to ${firstName}…` : ''}</p>
           )}
@@ -236,7 +290,7 @@ export default function InterestMap({ username, firstName, signedIn }: { usernam
           {state.kind === 'error' && <p className="py-4 text-sm text-error text-center" role="alert">{state.text}</p>}
         </div>
       )}
-      {open && state.kind === 'map' && <p className="mt-1 text-[11px] text-text-muted text-center">Tap a topic to ask about it.</p>}
+      {open && state.kind === 'map' && <p className="mt-1 text-[11px] text-text-muted text-center">Spin the wheel; tap the middle topic to ask about it.</p>}
     </section>
   )
 }

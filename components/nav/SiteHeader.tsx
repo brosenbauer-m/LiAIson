@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import NotificationBell from '@/components/nav/NotificationBell'
 import UsageIndicator from '@/components/nav/UsageIndicator'
+import Spider from '@/components/ui/Spider'
 
 type AuthState = 'loading' | 'signed-in' | 'signed-out'
 
@@ -79,7 +80,8 @@ export default function SiteHeader() {
     <header className="sticky top-0 z-40 border-b border-border/70 bg-background/75 backdrop-blur-xl backdrop-saturate-150 pt-[env(safe-area-inset-top)]">
       <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
         {/* Always the home page; signed in, the header keeps the signed-in menu. */}
-        <Link href="/" className="font-display text-2xl text-accent">
+        <Link href="/" className="flex items-center gap-2 font-display text-2xl text-accent">
+          <Spider className="h-8 w-8" />
           LiAIson
         </Link>
 

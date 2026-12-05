@@ -1,3 +1,5 @@
+import Spider from '@/components/ui/Spider'
+
 interface ChatBubbleProps {
   role: 'user' | 'assistant'
   content: string
@@ -13,7 +15,7 @@ export default function ChatBubble({ role, content, isStreaming, actions }: Chat
     <div className={`flex ${isUser ? 'justify-end' : 'justify-start'} mb-3 animate-message-in`}>
       {!isUser && (
         <div className="w-7 h-7 rounded-full bg-accent flex items-center justify-center mr-2 flex-shrink-0 mt-1">
-          <span className="text-white text-xs font-display">L</span>
+          <Spider className="h-5 w-5" color="#FAF6F0" eye="#5C3B28" />
         </div>
       )}
       <div className={`max-w-[80%] flex flex-col ${isUser ? 'items-end' : 'items-start'}`}>
