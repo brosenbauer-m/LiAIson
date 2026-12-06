@@ -161,6 +161,17 @@ export default function InsightsPage() {
           <EchoEmailSettings />
         </div>
 
+        {/* Owner request 2026-12-06: fill the gaps people ask about, without being told who asked. */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-2xl border border-accent/20 bg-accent-tint px-5 py-4">
+          <div className="flex-1">
+            <p className="font-medium text-text-primary">People are curious.</p>
+            <p className="text-sm text-text-secondary">Answer a few questions about the things visitors ask most, and your LiAIson will know next time.</p>
+          </div>
+          <Link href="/vault?inspire=echoes" className="rounded-full bg-accent hover:bg-accent-light px-5 py-2.5 text-sm font-medium text-white shadow-soft whitespace-nowrap text-center">
+            Answer What People Ask<span aria-hidden="true">*</span>
+          </Link>
+        </div>
+
         <div className="flex gap-1 bg-surface border border-border rounded-lg p-1 w-fit shadow-soft">
           {(['week', 'month'] as const).map(t => (
             <button

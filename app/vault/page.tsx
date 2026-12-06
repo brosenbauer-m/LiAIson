@@ -6,6 +6,8 @@ import { useSearchParams, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import VaultSectionCard from '@/components/vault/VaultSectionCard'
 import AddSectionDialog from '@/components/vault/AddSectionDialog'
+import InspireDialog, { type InspireAnswer } from '@/components/vault/InspireDialog'
+import type { InspireSource } from '@/lib/vault/inspire'
 import CirclesNote from '@/components/ui/CirclesNote'
 import type { VaultSection } from '@/types'
 import { circleChain, circleWhere, orderCircles, placementFields, placementLabel, placementOf, type CustomCircle, type Placement } from '@/lib/circles'
@@ -39,6 +41,8 @@ export default function VaultPage() {
   const [showWelcome, setShowWelcome] = useState(welcome)
   const [userId, setUserId] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
+  // The questionnaire (Get Inspired / from Echoes: /vault?inspire=echoes).
+  const [inspire, setInspire] = useState<InspireSource | null>(searchParams.get('inspire') === 'echoes' ? 'echoes' : null)
   const [vaultLimit, setVaultLimit] = useState<number | null>(null)
   // Inner Circle only on plans with two circles (Ambivert / Extrovert).
   const [innerAllowed, setInnerAllowed] = useState(false)
@@ -128,7 +132,7 @@ export default function VaultPage() {
     setSections(prev => prev.filter(section => section.id !== id))
   }, [supabase])
 
-  const addSection = async (label: string): Promise<boolean> => {
+  const addSection = async (label: string, content = '', placement?: Placement): Promise<boolean> => {
     if (!userId) return false
 
     const { data, error } = await supabase
@@ -139,10 +143,10 @@ export default function VaultPage() {
         is_professional: false,
         is_personal: false,
         // From the All tab a new section starts as a draft (visible to no one until placed).
-        ...placementFields(activeTab === 'all' ? 'draft' : activeTab),
+        ...placementFields(placement ?? (activeTab === 'all' ? 'draft' : activeTab)),
         section_type: 'custom',
         label,
-        content: '',
+        content,
         source: 'manual',
       })
       .select()
@@ -155,6 +159,29 @@ export default function VaultPage() {
 
     if (data) setSections(prev => [...prev, data as VaultSection])
     return true
+  }
+
+  // Questionnaire answers: added to the section they belong to, or as a new
+  // draft section (several answers for the same new section are joined).
+  const saveInspired = async (answers: InspireAnswer[]): Promise<number> => {
+    let saved = 0
+    const fresh = new Map<string, string[]>()
+    for (const a of answers) {
+      const target = sections.find(s => s.label.trim().toLowerCase() === a.section.trim().toLowerCase())
+      if (target) {
+        const content = target.content?.trim() ? `${target.content.trimEnd()}\n\n${a.text}` : a.text
+        await updateSection(target.id, { content })
+        target.content = content
+        saved++
+      } else {
+        fresh.set(a.section, [...(fresh.get(a.section) ?? []), a.text])
+      }
+    }
+    for (const [label, texts] of fresh) {
+      if (await addSection(label, texts.join('\n\n'), 'draft')) saved += texts.length
+    }
+    if (saved) refreshSearchIndex()
+    return saved
   }
 
 
@@ -279,6 +306,17 @@ export default function VaultPage() {
         </div>}
         {noCircles ? <CirclesNote className="mb-8" /> : <div className="mb-8" />}
 
+        {/* The questionnaire (owner request 2026-12-06) */}
+        <div className="mb-6 flex flex-col sm:flex-row sm:items-center gap-3 rounded-2xl border border-accent/20 bg-accent-tint px-5 py-4">
+          <div className="flex-1">
+            <p className="font-medium text-text-primary">Not sure what to add?</p>
+            <p className="text-sm text-text-secondary">Answer a few quick questions and your Vault fills itself.</p>
+          </div>
+          <button type="button" onClick={() => setInspire('vault')} className="rounded-full bg-accent hover:bg-accent-light px-5 py-2.5 text-sm font-medium text-white shadow-soft whitespace-nowrap">
+            Get Inspired<span aria-hidden="true">*</span>
+          </button>
+        </div>
+
         {/* Sections */}
         <div className="space-y-5">
           {filtered.map(section => (
@@ -302,6 +340,13 @@ export default function VaultPage() {
         >
           + Add Section
         </button>
+        {inspire && (
+          <InspireDialog
+            source={inspire}
+            onSave={saveInspired}
+            onClose={() => { setInspire(null); if (searchParams.get('inspire')) router.replace('/vault') }}
+          />
+        )}
         {adding && (
           <AddSectionDialog
             existing={sections.map(s => s.label)}

@@ -51,8 +51,8 @@ export function isMeteredFeature(feature: string): boolean {
 // Features billed pay-as-you-go (to the sender / the person using them):
 // chat messages (incl. the Similarities LiAIson), Vault Optimize Text (logged as 'proofread') and Learn More on the Similarities Chart ('similarity_topic'). 'topic' = the interest map on a LiAIson page (2026-10-27; earlier a legacy feature). Insight capture and Echoes ('insight', 'echo') are logged to the
 // LiAIson owner but belong to the Echoes feature subscription, so not metered.
-// Voice in the chat ('voice_transcribe', 'voice_speech') is paid by the person speaking / listening.
-export const METERED_FEATURE_LIST = ['chat', 'topic', 'proofread', 'similarity_topic', 'voice_transcribe', 'voice_speech'] as const
+// Voice in the chat ('voice_transcribe', 'voice_speech') is paid by the person speaking / listening. 'inspire' = the Vault questionnaire, paid by the owner.
+export const METERED_FEATURE_LIST = ['chat', 'topic', 'proofread', 'similarity_topic', 'voice_transcribe', 'voice_speech', 'inspire'] as const
 const METERED_FEATURES = new Set<string>(METERED_FEATURE_LIST)
 
 export const DEFAULT_SPEND_LIMIT_CENTS = 1500

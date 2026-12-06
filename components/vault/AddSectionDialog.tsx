@@ -1,5 +1,7 @@
 'use client'
 
+import { createPortal } from 'react-dom'
+import { useMounted } from '@/lib/useMounted'
 import { useEffect, useRef, useState } from 'react'
 
 // Vault → Add Section: a dialog in the site's style (instead of the browser's
@@ -32,6 +34,8 @@ export default function AddSectionDialog({
   onAdd: (label: string) => Promise<boolean>
   onClose: () => void
 }) {
+  // Rendered on the body only once mounted (the server renders nothing here).
+  const mounted = useMounted()
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -55,7 +59,8 @@ export default function AddSectionDialog({
     if (ok) onClose()
   }
 
-  return (
+  if (!mounted) return null
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-sm px-4 pb-4 sm:pb-0 animate-page-in" onClick={onClose}>
       <form
         onSubmit={submit}
@@ -105,6 +110,7 @@ export default function AddSectionDialog({
           </button>
         </div>
       </form>
-    </div>
+    </div>,
+    document.body
   )
 }
