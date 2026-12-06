@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import RisingCircles from '@/components/landing/RisingCircles'
 import HowItWorks from '@/components/landing/HowItWorks'
-import { useReveal } from '@/components/landing/useSectionPager'
+import { useReveal, useSectionPager } from '@/components/landing/useSectionPager'
 
 // Home page (owner design 2026-10-10): full-screen sections that snap like
 // slides — the story, How it Works (carousel with annotated pictures), On
@@ -48,8 +48,11 @@ function EuStars({ className = '' }: { className?: string }) {
 export default function HomePage() {
   const [signedIn, setSignedIn] = useState(false)
   const mainRef = useRef<HTMLElement>(null)
-  // Plain scrolling (owner request 2026-12-05: the section paging felt odd);
-  // the sections still ease in as they appear.
+  // Desktop (mouse): eased section-by-section paging. Phones and small
+  // screens: every slide is exactly one screen and snaps into place; a slide
+  // with more content than fits scrolls inside itself (owner decision
+  // 2026-12-06). The sections ease in as they appear.
+  const paging = useSectionPager(mainRef)
   useReveal(mainRef)
 
   useEffect(() => {
@@ -64,14 +67,14 @@ export default function HomePage() {
   return (
     <main
       ref={mainRef}
-      className="h-[calc(100dvh-4rem-env(safe-area-inset-top))] overflow-y-auto scroll-smooth motion-reduce:scroll-auto"
+      className={`h-[calc(100dvh-4rem-env(safe-area-inset-top))] overflow-y-auto motion-reduce:scroll-auto ${paging ? '' : 'snap-y snap-mandatory md:snap-proximity scroll-smooth'}`}
       style={{ WebkitOverflowScrolling: 'touch' }}
     >
       {/* 1 · The story */}
-      <section data-section className="relative min-h-full flex items-center overflow-hidden">
+      <section data-section className="relative snap-start h-full overflow-y-auto md:h-auto md:min-h-full md:overflow-hidden flex flex-col">
         <div className="absolute inset-0 bg-grid [mask-image:linear-gradient(to_bottom,black,transparent_75%)]" aria-hidden="true" />
         <RisingCircles />
-        <div data-reveal className="relative w-full max-w-4xl mx-auto px-4 pt-16 pb-[22vh] text-center">
+        <div data-reveal className="relative w-full max-w-4xl mx-auto my-auto px-4 pt-10 pb-[14vh] md:pt-16 md:pb-[22vh] text-center">
           <h1 data-step style={{ "--i": 0 } as React.CSSProperties} className="font-display text-5xl sm:text-7xl lg:text-8xl font-medium text-text-primary leading-[1.05] tracking-tight text-balance">
             Tell Your Story a Million Times
           </h1>
@@ -96,16 +99,16 @@ export default function HomePage() {
       </section>
 
       {/* 2 · How it Works */}
-      <section id="how-it-works" data-section className="min-h-full flex items-center py-20 sm:py-28 border-t border-border bg-surface/40">
-        <div data-reveal className="w-full max-w-[90rem] mx-auto px-4 sm:px-8">
+      <section id="how-it-works" data-section className="snap-start h-full overflow-y-auto md:h-auto md:min-h-full md:overflow-visible flex flex-col py-10 sm:py-28 border-t border-border bg-surface/40">
+        <div data-reveal className="w-full max-w-[90rem] mx-auto my-auto px-4 sm:px-8">
           <h2 data-step style={{ "--i": 0 } as React.CSSProperties} className="font-display text-4xl sm:text-6xl font-medium text-text-primary mb-10 sm:mb-12">How it Works</h2>
           <HowItWorks />
         </div>
       </section>
 
       {/* 3 · On Your Terms: the EU first, then the rest */}
-      <section data-section className="min-h-full flex items-center py-20 sm:py-28 border-t border-border bg-surface/40">
-        <div data-reveal className="w-full max-w-7xl mx-auto px-4 sm:px-8">
+      <section data-section className="snap-start h-full overflow-y-auto md:h-auto md:min-h-full md:overflow-visible flex flex-col py-10 sm:py-28 border-t border-border bg-surface/40">
+        <div data-reveal className="w-full max-w-7xl mx-auto my-auto px-4 sm:px-8">
           <h2 data-step style={{ "--i": 0 } as React.CSSProperties} className="font-display text-4xl sm:text-7xl font-medium text-text-primary">On Your Terms</h2>
           <p data-step style={{ "--i": 1 } as React.CSSProperties} className="mt-6 text-lg sm:text-xl text-text-secondary max-w-3xl leading-relaxed">
             Your LiAIson only ever knows what you choose to tell it, and you stay in control of who hears what.
@@ -145,7 +148,7 @@ export default function HomePage() {
       </section>
 
       {/* 4 · Call to action */}
-      <section data-section className="min-h-full flex flex-col border-t border-border">
+      <section data-section className="snap-start h-full overflow-y-auto md:h-auto md:min-h-full md:overflow-visible flex flex-col border-t border-border">
         <div className="relative flex-1 flex items-center justify-center px-4 py-20 overflow-hidden">
           <div className="absolute inset-0 bg-grid [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]" aria-hidden="true" />
           <div data-reveal className="relative text-center">
