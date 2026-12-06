@@ -17,38 +17,35 @@ import PasswordForm from '@/components/settings/PasswordForm'
 // Privacy, Subscription (tier with usage, credits and limit; payment method;
 // invoices), then signing out and deleting the account.
 
-// Each part of Settings folds up (owner request 2026-12-05): closed when the
-// page opens, unless a link points into it (/settings#subscription, #payment).
-function Section({ id, title, hashes = [], children }: { id: string; title: string; hashes?: string[]; children: React.ReactNode }) {
+function SectionTitle({ id, children }: { id?: string; children: React.ReactNode }) {
+  return <h2 id={id} className="font-display text-2xl text-text-primary scroll-mt-24">{children}</h2>
+}
+
+// Every part under a heading folds up (owner decision 2026-12-06): closed when
+// the page opens, unless a link points at it (/settings#payment).
+function Fold({ id, title, children }: { id?: string; title: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false)
   useEffect(() => {
-    const wanted = [id, ...hashes]
+    if (!id) return
     const check = () => {
-      const h = window.location.hash.replace('#', '')
-      if (wanted.includes(h)) {
-        setOpen(true)
-        setTimeout(() => document.getElementById(h)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
-      }
+      if (window.location.hash.replace('#', '') !== id) return
+      setOpen(true)
+      setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
     }
     check()
     window.addEventListener('hashchange', check)
     return () => window.removeEventListener('hashchange', check)
-  }, [id, hashes])
+  }, [id])
   return (
-    <section id={id} className="scroll-mt-24 rounded-2xl border border-border bg-card shadow-soft">
-      <button
-        type="button"
-        onClick={() => setOpen(o => !o)}
-        aria-expanded={open}
-        className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left"
-      >
-        <span className="font-display text-2xl text-text-primary">{title}</span>
-        <span className={`h-7 w-7 flex-shrink-0 rounded-full border border-border flex items-center justify-center text-text-secondary transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true">
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M2 4.5 6 8.5l4-4" /></svg>
+    <div id={id} className="scroll-mt-24 rounded-2xl border border-border bg-card shadow-soft">
+      <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left">
+        <span className="font-semibold text-text-primary">{title}</span>
+        <span className={`h-6 w-6 flex-shrink-0 rounded-full border border-border flex items-center justify-center text-text-secondary transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true">
+          <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M2 4.5 6 8.5l4-4" /></svg>
         </span>
       </button>
-      {open && <div className="border-t border-border px-6 py-6 sm:px-8 sm:py-8 space-y-8">{children}</div>}
-    </section>
+      {open && <div className="border-t border-border px-5 py-5 sm:px-6 sm:py-6 [&_h2]:sr-only [&>*>h3:first-child]:sr-only">{children}</div>}
+    </div>
   )
 }
 
@@ -112,52 +109,48 @@ export default function SettingsPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="max-w-2xl mx-auto px-4 py-12 space-y-4">
+      <div className="max-w-2xl mx-auto px-4 py-12 space-y-10">
         <h1 className="text-4xl font-display font-medium tracking-tight text-text-primary">Settings</h1>
 
-        <Section id="profile" title="Profile"><ProfileSection /></Section>
+        <section className="space-y-3">
+          <SectionTitle id="profile">Profile</SectionTitle>
+          <Fold title="Name, Photo, Bio & Links"><ProfileSection /></Fold>
+        </section>
 
-        <Section id="privacy" title="Profile Privacy"><PrivacySection /></Section>
+        <section className="space-y-3">
+          <SectionTitle id="privacy">Profile Privacy</SectionTitle>
+          <Fold title="Who Can See What"><PrivacySection /></Fold>
+        </section>
 
-        <Section id="subscription" title="Subscription" hashes={['payment']}>
-          <TierSection />
-          <div className="border-t border-border pt-8"><SpendingLimitCard bare /></div>
-          <div className="border-t border-border pt-8"><MonthlyBillCard bare /></div>
-          <div className="border-t border-border pt-8"><CreditBalanceCard bare /></div>
-          <div className="border-t border-border pt-8"><RedeemCodeCard /></div>
-          <div id="payment" className="border-t border-border pt-8 scroll-mt-24"><PaymentMethodCard bare /></div>
-        </Section>
+        <section className="space-y-3">
+          <SectionTitle id="subscription">Subscription</SectionTitle>
+          <Fold id="tier" title="Tier"><TierSection /></Fold>
+          <Fold id="usage" title="Usage & Spending Limit"><SpendingLimitCard bare /></Fold>
+          <Fold id="bill" title="Monthly Bill"><MonthlyBillCard bare /></Fold>
+          <Fold id="credit" title="Credit Balance"><CreditBalanceCard bare /></Fold>
+          <Fold id="code" title="Redeem a Code"><RedeemCodeCard /></Fold>
+          <Fold id="payment" title="Payment Method"><PaymentMethodCard bare /></Fold>
+        </section>
 
-        <Section id="account" title="Account">
-          <div className="space-y-6">
-            <PasswordForm />
-            <div className="border-t border-border pt-6 flex items-center justify-between gap-4">
-              <div>
-                <h3 className="font-semibold text-text-primary">Your Data</h3>
-                <p className="text-sm text-text-secondary mt-0.5">Download everything stored about you as a file.</p>
-              </div>
+        <section className="space-y-3">
+          <SectionTitle id="account">Account</SectionTitle>
+          <Fold id="password" title="Password"><PasswordForm /></Fold>
+          <Fold id="data" title="Your Data">
+            <div className="flex items-center justify-between gap-4">
+              <p className="text-sm text-text-secondary">Download everything stored about you as a file.</p>
               <button type="button" onClick={downloadData} disabled={exporting} className="px-4 py-2.5 border border-border hover:border-accent text-text-primary text-sm font-medium rounded-lg whitespace-nowrap disabled:opacity-50">
                 {exporting ? 'Preparing…' : 'Download My Data'}
               </button>
             </div>
-            <div className="border-t border-border pt-6 flex flex-col sm:flex-row gap-3">
-              <button
-                type="button"
-                onClick={() => signOut('local')}
-                className="flex-1 py-3 border border-border hover:border-accent text-text-primary rounded-lg text-sm font-medium"
-              >
-                Sign Out
-              </button>
-              <button
-                type="button"
-                onClick={() => signOut('global')}
-                className="flex-1 py-3 border border-border hover:border-accent text-text-primary rounded-lg text-sm font-medium"
-              >
-                Sign Out on All Devices
-              </button>
+          </Fold>
+          <Fold id="signout" title="Sign Out">
+            <div className="flex flex-col sm:flex-row gap-3">
+              <button type="button" onClick={() => signOut('local')} className="flex-1 py-3 border border-border hover:border-accent text-text-primary rounded-lg text-sm font-medium">Sign Out</button>
+              <button type="button" onClick={() => signOut('global')} className="flex-1 py-3 border border-border hover:border-accent text-text-primary rounded-lg text-sm font-medium">Sign Out on All Devices</button>
             </div>
-            <div className="border-t border-border pt-6 space-y-4">
-              <h3 className="font-semibold text-error">Delete Account</h3>
+          </Fold>
+          <Fold id="delete" title="Delete Account">
+            <div className="space-y-4">
               <p className="text-sm text-text-secondary leading-relaxed">
                 Permanently deletes your account, your Vault, your connections and everything else. This can&apos;t be undone.
               </p>
@@ -201,8 +194,8 @@ export default function SettingsPage() {
                 </div>
               )}
             </div>
-          </div>
-        </Section>
+          </Fold>
+        </section>
       </div>
     </div>
   )

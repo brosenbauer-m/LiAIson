@@ -96,7 +96,15 @@ export default function InterestMap({ username, firstName, signedIn }: { usernam
     return () => { cancelled = true }
   }, [signedIn, open, loaded, username])
 
-  const topics = state.kind === 'map' ? state.topics : []
+  // How many topics the wheel shows (owner request 2026-12-06, like the
+  // Similarities Chart slider): by default the ones that matter (score 2+),
+  // the biggest first; the slider shows fewer or all of them.
+  const all = state.kind === 'map' ? state.topics : []
+  const ranked = [...all].sort((a, b) => b.score - a.score)
+  const defaultCount = Math.max(Math.min(3, ranked.length), ranked.filter(t => t.score >= 2).length)
+  const [countChoice, setCountChoice] = useState<{ for: Topic[]; count: number } | null>(null)
+  const shownCount = countChoice && countChoice.for === all ? countChoice.count : defaultCount
+  const topics = ranked.slice(0, shownCount)
   const count = topics.length
   const maxScore = Math.max(1, ...topics.map(t => t.score))
   // With four or more topics the wheel goes round and round; with fewer it
@@ -288,6 +296,24 @@ export default function InterestMap({ username, firstName, signedIn }: { usernam
           )}
           {state.kind === 'empty' && <p className="py-4 text-sm text-text-muted text-center">Nothing shared with you yet.</p>}
           {state.kind === 'error' && <p className="py-4 text-sm text-error text-center" role="alert">{state.text}</p>}
+        </div>
+      )}
+      {open && state.kind === 'map' && ranked.length > 3 && (
+        <div className="mt-3 mx-auto flex max-w-sm items-center gap-3 text-xs text-text-secondary">
+          <span>Fewer</span>
+          <input
+            type="range"
+            min={Math.min(3, ranked.length)}
+            max={ranked.length}
+            step={1}
+            value={shownCount}
+            onChange={e => { velocity.current = 0; cancelAnimationFrame(anim.current); setPosition(0); setCountChoice({ for: all, count: Number(e.target.value) }) }}
+            aria-label="Topics shown"
+            aria-valuetext={`${shownCount} of ${ranked.length} topics`}
+            className="flex-1 accent-accent"
+          />
+          <span>More</span>
+          <span className="tabular-nums text-text-muted w-12 text-right">{shownCount}/{ranked.length}</span>
         </div>
       )}
       {open && state.kind === 'map' && <p className="mt-1 text-[11px] text-text-muted text-center">Spin the wheel; tap the middle topic to ask about it.</p>}

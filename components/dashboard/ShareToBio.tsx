@@ -24,9 +24,7 @@ export default function ShareToBio({ url }: { url: string }) {
   }
   return (
     <div className="mt-4 border-t border-border pt-4">
-      <p className="text-sm text-text-secondary">
-        Put your LiAIson in your bios, so people can get to know you before they even message. Press a network: the link is copied and its profile settings open — paste it into the bio.
-      </p>
+      <p className="text-sm font-medium text-text-primary">Add your LiAIson to your bio!</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {NETWORKS.map(n => (
           <button key={n.name} type="button" onClick={() => go(n)} className="rounded-full border border-border px-3.5 py-1.5 text-sm font-medium text-text-secondary hover:text-text-primary hover:border-accent">
