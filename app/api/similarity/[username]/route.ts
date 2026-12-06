@@ -1,3 +1,4 @@
+import { viewerLanguage } from '@/lib/lang'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -32,20 +33,20 @@ async function load(username: string) {
   return { viewerId: user.id, target }
 }
 
-export async function GET(_request: NextRequest, props: { params: Promise<{ username: string }> }) {
+export async function GET(request: NextRequest, props: { params: Promise<{ username: string }> }) {
   const { username } = await props.params
   const loaded = await load(username)
   if ('error' in loaded) return loaded.error
   try {
     const { quota, used } = await getSimilarityQuota(loaded.viewerId)
-    const result = quota > 0 ? await getCachedSimilarity(loaded.viewerId, loaded.target.id, loaded.target.display_name) : null
+    const result = quota > 0 ? await getCachedSimilarity(loaded.viewerId, loaded.target.id, loaded.target.display_name, viewerLanguage(request.headers)) : null
     return NextResponse.json({ quota, used, result }, { headers: { 'Cache-Control': 'no-store' } })
   } catch {
     return NextResponse.json({ error: 'Something went wrong' }, { status: 500 })
   }
 }
 
-export async function POST(_request: NextRequest, props: { params: Promise<{ username: string }> }) {
+export async function POST(request: NextRequest, props: { params: Promise<{ username: string }> }) {
   const { username } = await props.params
   const loaded = await load(username)
   if ('error' in loaded) return loaded.error
@@ -61,7 +62,7 @@ export async function POST(_request: NextRequest, props: { params: Promise<{ use
   }
 
   try {
-    const { result, quota } = await compareWith(loaded.viewerId, loaded.target.id, loaded.target.display_name)
+    const { result, quota } = await compareWith(loaded.viewerId, loaded.target.id, loaded.target.display_name, viewerLanguage(request.headers))
     return NextResponse.json({ result, quota: quota.quota, used: quota.used }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (err) {
     if (err instanceof SimilarityError) {

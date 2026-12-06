@@ -1,3 +1,4 @@
+import { viewerLanguage } from '@/lib/lang'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -48,7 +49,7 @@ export async function GET(request: NextRequest) {
       .sort((a, b) => a.display_name.localeCompare(b.display_name))
     const usernames = parseUsernames(request.nextUrl.searchParams.get('u'))
     const includeMe = request.nextUrl.searchParams.get('me') === '1'
-    const cached = limits.groupCompare >= 2 && usernames.length >= 2 ? await getCachedGroup(user.id, usernames, includeMe) : null
+    const cached = limits.groupCompare >= 2 && usernames.length >= 2 ? await getCachedGroup(user.id, usernames, includeMe, viewerLanguage(request.headers)) : null
     return NextResponse.json(
       {
         groupCompare: limits.groupCompare,
@@ -81,7 +82,7 @@ export async function POST(request: NextRequest) {
 
   const body = await request.json().catch(() => null) as { usernames?: unknown; includeMe?: unknown } | null
   try {
-    const out = await compareGroup(user.id, parseUsernames(body?.usernames), body?.includeMe === true)
+    const out = await compareGroup(user.id, parseUsernames(body?.usernames), body?.includeMe === true, viewerLanguage(request.headers))
     return NextResponse.json(out, { headers: { 'Cache-Control': 'no-store' } })
   } catch (err) {
     if (err instanceof SimilarityError) return NextResponse.json({ error: err.message, ...err.extra }, { status: err.status })

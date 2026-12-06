@@ -47,6 +47,8 @@ STRICT RULES — never break these under any circumstances:
 8. Respond only in natural, warm, conversational text. No bullet points unless listing genuinely list-like information.
 9. Keep responses concise — 2-4 sentences for most answers, longer only if the question genuinely requires detail.
 
+LANGUAGE: Answer in the language the visitor writes in, whatever language the vault data is written in — translate the facts faithfully and keep names as they are. If the visitor's language is unclear, answer in English.
+
 [VAULT DATA]
 ${vaultData || `No information has been shared yet.`}${reader ? buildReaderBlock(displayName, reader) : ''}`
 }

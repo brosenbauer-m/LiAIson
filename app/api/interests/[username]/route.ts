@@ -4,6 +4,7 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { underLimit } from '@/lib/redis'
 import { paidUsePause } from '@/lib/usage/gate'
 import { createInterestMap, getInterestMap, InterestMapError } from '@/lib/interests/map'
+import { viewerLanguage } from '@/lib/lang'
 import { getPlanLimits } from '@/lib/billing/plan'
 
 // Interest map on a LiAIson page (lib/interests/map.ts). Signed-in only;
@@ -25,7 +26,7 @@ async function owner(username: string) {
   return data
 }
 
-export async function GET(_request: NextRequest, props: { params: Promise<{ username: string }> }) {
+export async function GET(request: NextRequest, props: { params: Promise<{ username: string }> }) {
   const { username } = await props.params
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -34,7 +35,7 @@ export async function GET(_request: NextRequest, props: { params: Promise<{ user
   if (!target) return NextResponse.json({ error: 'Profile not found' }, { status: 404 })
   if (await locked(user.id)) return NextResponse.json({ error: 'Part of Ambivert and up.', locked: true }, { status: 403 })
   try {
-    return NextResponse.json(await getInterestMap(target.id, user.id), { headers: { 'Cache-Control': 'no-store' } })
+    return NextResponse.json(await getInterestMap(target.id, user.id, viewerLanguage(request.headers)), { headers: { 'Cache-Control': 'no-store' } })
   } catch (err) {
     if (err instanceof InterestMapError) return NextResponse.json({ error: err.message }, { status: err.status })
     console.error('INTEREST_MAP_READ_ERROR', err)
@@ -42,7 +43,7 @@ export async function GET(_request: NextRequest, props: { params: Promise<{ user
   }
 }
 
-export async function POST(_request: NextRequest, props: { params: Promise<{ username: string }> }) {
+export async function POST(request: NextRequest, props: { params: Promise<{ username: string }> }) {
   const { username } = await props.params
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -58,7 +59,7 @@ export async function POST(_request: NextRequest, props: { params: Promise<{ use
   if (pause) return NextResponse.json({ error: pause.error, needsCard: pause.needsCard }, { status: pause.status })
 
   try {
-    const { topics } = await createInterestMap(target.id, user.id)
+    const { topics } = await createInterestMap(target.id, user.id, viewerLanguage(request.headers))
     return NextResponse.json({ topics }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (err) {
     if (err instanceof InterestMapError) return NextResponse.json({ error: err.message }, { status: err.status })

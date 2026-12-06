@@ -1,3 +1,4 @@
+import { viewerLanguage } from '@/lib/lang'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { underLimit } from '@/lib/redis'
@@ -32,7 +33,7 @@ export async function POST(request: NextRequest) {
   if (pause) return NextResponse.json({ error: pause.error, needsCard: pause.needsCard }, { status: pause.status })
 
   try {
-    const reply = await groupTalkReply(user.id, usernames, body?.includeMe === true, messages)
+    const reply = await groupTalkReply(user.id, usernames, body?.includeMe === true, messages, viewerLanguage(request.headers))
     return NextResponse.json({ reply }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (err) {
     if (err instanceof SimilarityError) return NextResponse.json({ error: err.message, ...err.extra }, { status: err.status })
