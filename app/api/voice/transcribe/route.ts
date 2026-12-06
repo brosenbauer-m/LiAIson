@@ -1,3 +1,4 @@
+import { reportIfOutOfCredits, AI_UNAVAILABLE_MESSAGE } from '@/lib/mistral/outage'
 export const runtime = 'nodejs'
 export const maxDuration = 60
 
@@ -48,6 +49,7 @@ export async function POST(request: NextRequest) {
     await logAiUsage({ userId: user.id, feature: 'voice_transcribe', model: STT_MODEL, actor: 'member', usage: { promptTokens: billed, completionTokens: 0 } })
     return NextResponse.json({ text: result.text.slice(0, 2000) }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (err) {
+    if (await reportIfOutOfCredits(err, 'VOICE_TRANSCRIBE_ERROR')) return NextResponse.json({ error: AI_UNAVAILABLE_MESSAGE }, { status: 503 })
     console.error('VOICE_TRANSCRIBE_ERROR', err instanceof Error ? err.message : 'failed')
     return NextResponse.json({ error: 'Voice is not available right now.' }, { status: 502 })
   }

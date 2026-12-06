@@ -1,3 +1,4 @@
+import { reportIfOutOfCredits, AI_UNAVAILABLE_MESSAGE } from '@/lib/mistral/outage'
 export const runtime = 'nodejs'
 
 import { NextRequest, NextResponse } from 'next/server'
@@ -215,17 +216,28 @@ export async function POST(request: NextRequest, props: { params: Promise<{ user
   // Stream response from Mistral
   const encoder = new TextEncoder()
 
+  // The AI is asked before the reply starts streaming, so a refusal (for
+  // example an empty Mistral credit balance) can still be a normal error
+  // message instead of a broken reply.
+  let mistralStream: Awaited<ReturnType<typeof mistral.chat.stream>>
+  try {
+    mistralStream = await mistral.chat.stream({
+      model: CHAT_MODEL,
+      maxTokens: 1024,
+      messages: [
+        { role: 'system', content: systemPrompt },
+        ...messages.map(m => ({ role: m.role, content: m.content })),
+      ],
+    })
+  } catch (err) {
+    if (await reportIfOutOfCredits(err, 'CHAT')) return NextResponse.json({ error: AI_UNAVAILABLE_MESSAGE }, { status: 503 })
+    console.error('CHAT_START_ERROR', err)
+    return NextResponse.json({ error: "I'm having trouble responding right now. Please try again." }, { status: 502 })
+  }
+
   const stream = new ReadableStream({
     async start(controller) {
       try {
-        const mistralStream = await mistral.chat.stream({
-          model: CHAT_MODEL,
-          maxTokens: 1024,
-          messages: [
-            { role: 'system', content: systemPrompt },
-            ...messages.map(m => ({ role: m.role, content: m.content })),
-          ],
-        })
 
         // The similarity marker is removed from the text (lib/chat/signals.ts).
         // A possible start of it is held back until the next chunk shows

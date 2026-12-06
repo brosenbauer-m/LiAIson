@@ -1,3 +1,4 @@
+import { reportIfOutOfCredits, AI_UNAVAILABLE_MESSAGE } from '@/lib/mistral/outage'
 import { viewerLanguage } from '@/lib/lang'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
@@ -68,6 +69,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ user
     if (err instanceof SimilarityError) {
       return NextResponse.json({ error: err.message, ...err.extra }, { status: err.status })
     }
+    if (await reportIfOutOfCredits(err, 'SIMILARITY_ERROR')) return NextResponse.json({ error: AI_UNAVAILABLE_MESSAGE }, { status: 503 })
     console.error('SIMILARITY_ERROR', err)
     return NextResponse.json({ error: 'Something went wrong. Please try again.' }, { status: 500 })
   }

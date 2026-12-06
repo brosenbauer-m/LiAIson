@@ -1,3 +1,4 @@
+import { reportIfOutOfCredits, AI_UNAVAILABLE_MESSAGE } from '@/lib/mistral/outage'
 export const runtime = 'nodejs'
 export const maxDuration = 60
 
@@ -39,6 +40,7 @@ export async function POST(request: NextRequest) {
       headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store', 'Content-Length': String(audio.length) },
     })
   } catch (err) {
+    if (await reportIfOutOfCredits(err, 'VOICE_SPEECH_ERROR')) return NextResponse.json({ error: AI_UNAVAILABLE_MESSAGE }, { status: 503 })
     console.error('VOICE_SPEECH_ERROR', err instanceof Error ? err.message : 'failed')
     const status = err instanceof VoiceError ? err.status : 502
     return NextResponse.json({ error: 'Reading aloud is not available right now.' }, { status })

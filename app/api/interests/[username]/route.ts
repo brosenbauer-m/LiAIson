@@ -1,3 +1,4 @@
+import { reportIfOutOfCredits, AI_UNAVAILABLE_MESSAGE } from '@/lib/mistral/outage'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -38,6 +39,7 @@ export async function GET(request: NextRequest, props: { params: Promise<{ usern
     return NextResponse.json(await getInterestMap(target.id, user.id, viewerLanguage(request.headers)), { headers: { 'Cache-Control': 'no-store' } })
   } catch (err) {
     if (err instanceof InterestMapError) return NextResponse.json({ error: err.message }, { status: err.status })
+    if (await reportIfOutOfCredits(err, 'INTEREST_MAP_READ_ERROR')) return NextResponse.json({ error: AI_UNAVAILABLE_MESSAGE }, { status: 503 })
     console.error('INTEREST_MAP_READ_ERROR', err)
     return NextResponse.json({ error: 'Something went wrong' }, { status: 500 })
   }
@@ -63,6 +65,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ user
     return NextResponse.json({ topics }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (err) {
     if (err instanceof InterestMapError) return NextResponse.json({ error: err.message }, { status: err.status })
+    if (await reportIfOutOfCredits(err, 'INTEREST_MAP_ERROR')) return NextResponse.json({ error: AI_UNAVAILABLE_MESSAGE }, { status: 503 })
     console.error('INTEREST_MAP_ERROR', err)
     return NextResponse.json({ error: 'This is not available right now. Please try again.' }, { status: 500 })
   }

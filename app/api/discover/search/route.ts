@@ -1,3 +1,4 @@
+import { reportIfOutOfCredits, AI_UNAVAILABLE_MESSAGE } from '@/lib/mistral/outage'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { getReusedSearch, getSearchQuota, rememberSearch, searchPeople } from '@/lib/search/search'
@@ -74,6 +75,7 @@ export async function POST(request: NextRequest) {
     const after = await getSearchQuota(userId).catch(() => ({ quota, used: used + 1 }))
     return NextResponse.json({ results, quota: after.quota, used: after.used }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (err) {
+    if (await reportIfOutOfCredits(err, 'SEARCH_ERROR')) return NextResponse.json({ error: AI_UNAVAILABLE_MESSAGE }, { status: 503 })
     console.error('SEARCH_ERROR', err)
     return NextResponse.json({ error: 'Search failed. Please try again.' }, { status: 500 })
   }

@@ -1,3 +1,4 @@
+import { reportIfOutOfCredits, AI_UNAVAILABLE_MESSAGE } from '@/lib/mistral/outage'
 export const runtime = 'nodejs'
 
 import { NextRequest, NextResponse } from 'next/server'
@@ -71,6 +72,7 @@ export async function POST(request: NextRequest) {
     if (!optimized || ratio >= 1 || ratio < 0.2) return NextResponse.json({ optimized: text })
     return NextResponse.json({ optimized })
   } catch (err) {
+    if (await reportIfOutOfCredits(err, 'OPTIMIZE_ERROR')) return NextResponse.json({ error: AI_UNAVAILABLE_MESSAGE }, { status: 503 })
     console.error('OPTIMIZE_ERROR', err)
     return NextResponse.json({ error: 'Optimize Text is not available right now.' }, { status: 502 })
   }

@@ -191,9 +191,11 @@ export default function ProfileChatSection({ ownerId, username, displayName, sim
       }
 
       if (!res.ok || !res.body) {
+        // 503 = the AI itself is paused (e.g. no Mistral credits): say so plainly.
+        const data = res.status === 503 ? await res.json().catch(() => null) : null
         setMessages(prev => [
           ...prev,
-          { role: 'assistant', content: "I'm having trouble responding right now. Please try again." },
+          { role: 'assistant', content: data?.error ?? "I'm having trouble responding right now. Please try again." },
         ])
         setLoading(false)
         return

@@ -1,3 +1,4 @@
+import { reportIfOutOfCredits, AI_UNAVAILABLE_MESSAGE } from '@/lib/mistral/outage'
 export const runtime = 'nodejs'
 
 import { NextRequest, NextResponse } from 'next/server'
@@ -31,6 +32,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ questions }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (err) {
     if (err instanceof InspireError) return NextResponse.json({ error: err.message }, { status: err.status })
+    if (await reportIfOutOfCredits(err, 'INSPIRE_ERROR')) return NextResponse.json({ error: AI_UNAVAILABLE_MESSAGE }, { status: 503 })
     console.error('INSPIRE_ERROR', err)
     return NextResponse.json({ error: 'The questions could not be made right now.' }, { status: 502 })
   }
