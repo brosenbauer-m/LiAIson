@@ -20,13 +20,13 @@ export type Database = {
                   ]
                 },"custom_oauth_providers": {
                   Row: {
-                    "acceptable_client_ids": (string)[],"attribute_mapping": NonNullable<Json>,"authorization_params": NonNullable<Json>,"authorization_url": string | null,"cached_discovery": Json | null,"client_id": string,"client_secret": string,"created_at": string,"custom_claims_allowlist": (string)[],"discovery_cached_at": string | null,"discovery_url": string | null,"email_optional": boolean,"enabled": boolean,"id": string,"identifier": string,"issuer": string | null,"jwks_uri": string | null,"name": string,"pkce_enabled": boolean,"provider_type": string,"scopes": (string)[],"skip_nonce_check": boolean,"token_url": string | null,"updated_at": string,"userinfo_url": string | null
+                    "acceptable_client_ids": (string)[],"attribute_mapping": NonNullable<Json>,"authorization_params": NonNullable<Json>,"authorization_url": string | null,"cached_discovery": Json | null,"client_assertion_audience": string | null,"client_auth_method": string,"client_id": string,"client_secret": string,"created_at": string,"custom_claims_allowlist": (string)[],"discovery_cached_at": string | null,"discovery_url": string | null,"email_optional": boolean,"enabled": boolean,"id": string,"identifier": string,"issuer": string | null,"jwks_uri": string | null,"name": string,"pkce_enabled": boolean,"provider_type": string,"scopes": (string)[],"skip_nonce_check": boolean,"token_url": string | null,"updated_at": string,"userinfo_url": string | null
                   }
                   Insert: {
-                    "acceptable_client_ids"?: (string)[],"attribute_mapping"?: NonNullable<Json>,"authorization_params"?: NonNullable<Json>,"authorization_url"?: string | null,"cached_discovery"?: Json | null,"client_id": string,"client_secret": string,"created_at"?: string,"custom_claims_allowlist"?: (string)[],"discovery_cached_at"?: string | null,"discovery_url"?: string | null,"email_optional"?: boolean,"enabled"?: boolean,"id"?: string,"identifier": string,"issuer"?: string | null,"jwks_uri"?: string | null,"name": string,"pkce_enabled"?: boolean,"provider_type": string,"scopes"?: (string)[],"skip_nonce_check"?: boolean,"token_url"?: string | null,"updated_at"?: string,"userinfo_url"?: string | null
+                    "acceptable_client_ids"?: (string)[],"attribute_mapping"?: NonNullable<Json>,"authorization_params"?: NonNullable<Json>,"authorization_url"?: string | null,"cached_discovery"?: Json | null,"client_assertion_audience"?: string | null,"client_auth_method"?: string,"client_id": string,"client_secret": string,"created_at"?: string,"custom_claims_allowlist"?: (string)[],"discovery_cached_at"?: string | null,"discovery_url"?: string | null,"email_optional"?: boolean,"enabled"?: boolean,"id"?: string,"identifier": string,"issuer"?: string | null,"jwks_uri"?: string | null,"name": string,"pkce_enabled"?: boolean,"provider_type": string,"scopes"?: (string)[],"skip_nonce_check"?: boolean,"token_url"?: string | null,"updated_at"?: string,"userinfo_url"?: string | null
                   }
                   Update: {
-                    "acceptable_client_ids"?: (string)[],"attribute_mapping"?: NonNullable<Json>,"authorization_params"?: NonNullable<Json>,"authorization_url"?: string | null,"cached_discovery"?: Json | null,"client_id"?: string,"client_secret"?: string,"created_at"?: string,"custom_claims_allowlist"?: (string)[],"discovery_cached_at"?: string | null,"discovery_url"?: string | null,"email_optional"?: boolean,"enabled"?: boolean,"id"?: string,"identifier"?: string,"issuer"?: string | null,"jwks_uri"?: string | null,"name"?: string,"pkce_enabled"?: boolean,"provider_type"?: string,"scopes"?: (string)[],"skip_nonce_check"?: boolean,"token_url"?: string | null,"updated_at"?: string,"userinfo_url"?: string | null
+                    "acceptable_client_ids"?: (string)[],"attribute_mapping"?: NonNullable<Json>,"authorization_params"?: NonNullable<Json>,"authorization_url"?: string | null,"cached_discovery"?: Json | null,"client_assertion_audience"?: string | null,"client_auth_method"?: string,"client_id"?: string,"client_secret"?: string,"created_at"?: string,"custom_claims_allowlist"?: (string)[],"discovery_cached_at"?: string | null,"discovery_url"?: string | null,"email_optional"?: boolean,"enabled"?: boolean,"id"?: string,"identifier"?: string,"issuer"?: string | null,"jwks_uri"?: string | null,"name"?: string,"pkce_enabled"?: boolean,"provider_type"?: string,"scopes"?: (string)[],"skip_nonce_check"?: boolean,"token_url"?: string | null,"updated_at"?: string,"userinfo_url"?: string | null
                   }
                   Relationships: [
                     
@@ -255,13 +255,13 @@ isOneToOne: false
                   ]
                 },"one_time_tokens": {
                   Row: {
-                    "created_at": string,"expires_at": string | null,"id": string,"relates_to": string,"token_hash": string,"token_type": Database["auth"]['Enums']["one_time_token_type"],"updated_at": string,"user_id": string
+                    "created_at": string,"expires_at": string | null,"id": string,"link_token_hash": string | null,"relates_to": string,"token_hash": string,"token_type": Database["auth"]['Enums']["one_time_token_type"],"updated_at": string,"user_id": string
                   }
                   Insert: {
-                    "created_at"?: string,"expires_at"?: string | null,"id": string,"relates_to": string,"token_hash": string,"token_type": Database["auth"]['Enums']["one_time_token_type"],"updated_at"?: string,"user_id": string
+                    "created_at"?: string,"expires_at"?: string | null,"id": string,"link_token_hash"?: string | null,"relates_to": string,"token_hash": string,"token_type": Database["auth"]['Enums']["one_time_token_type"],"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"expires_at"?: string | null,"id"?: string,"relates_to"?: string,"token_hash"?: string,"token_type"?: Database["auth"]['Enums']["one_time_token_type"],"updated_at"?: string,"user_id"?: string
+                    "created_at"?: string,"expires_at"?: string | null,"id"?: string,"link_token_hash"?: string | null,"relates_to"?: string,"token_hash"?: string,"token_type"?: Database["auth"]['Enums']["one_time_token_type"],"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -293,13 +293,13 @@ isOneToOne: false
                   ]
                 },"saml_providers": {
                   Row: {
-                    "attribute_mapping": Json | null,"created_at": string | null,"entity_id": string,"id": string,"metadata_url": string | null,"metadata_xml": string,"name_id_format": string | null,"sso_provider_id": string,"updated_at": string | null
+                    "attribute_mapping": Json | null,"created_at": string | null,"dedicated_scope": boolean | null,"entity_id": string,"id": string,"metadata_url": string | null,"metadata_xml": string,"name_id_format": string | null,"sso_provider_id": string,"updated_at": string | null
                   }
                   Insert: {
-                    "attribute_mapping"?: Json | null,"created_at"?: string | null,"entity_id": string,"id": string,"metadata_url"?: string | null,"metadata_xml": string,"name_id_format"?: string | null,"sso_provider_id": string,"updated_at"?: string | null
+                    "attribute_mapping"?: Json | null,"created_at"?: string | null,"dedicated_scope"?: boolean | null,"entity_id": string,"id": string,"metadata_url"?: string | null,"metadata_xml": string,"name_id_format"?: string | null,"sso_provider_id": string,"updated_at"?: string | null
                   }
                   Update: {
-                    "attribute_mapping"?: Json | null,"created_at"?: string | null,"entity_id"?: string,"id"?: string,"metadata_url"?: string | null,"metadata_xml"?: string,"name_id_format"?: string | null,"sso_provider_id"?: string,"updated_at"?: string | null
+                    "attribute_mapping"?: Json | null,"created_at"?: string | null,"dedicated_scope"?: boolean | null,"entity_id"?: string,"id"?: string,"metadata_url"?: string | null,"metadata_xml"?: string,"name_id_format"?: string | null,"sso_provider_id"?: string,"updated_at"?: string | null
                   }
                   Relationships: [
                     {
@@ -1069,7 +1069,26 @@ isOneToOne: false
           }
         },"storage": {
           Tables: {
-            "buckets": {
+            "bucket_lifecycle_states": {
+                  Row: {
+                    "bucket_id": string,"claim_id": string | null,"claim_until": string | null,"continuation": Json | null,"failure_count": number,"generation": string | null,"last_completed_at": string | null,"last_error": Json | null,"last_result": Json | null,"last_started_at": string | null,"last_success_at": string | null,"next_run_at": string | null,"updated_at": string
+                  }
+                  Insert: {
+                    "bucket_id": string,"claim_id"?: string | null,"claim_until"?: string | null,"continuation"?: Json | null,"failure_count"?: number,"generation"?: string | null,"last_completed_at"?: string | null,"last_error"?: Json | null,"last_result"?: Json | null,"last_started_at"?: string | null,"last_success_at"?: string | null,"next_run_at"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "bucket_id"?: string,"claim_id"?: string | null,"claim_until"?: string | null,"continuation"?: Json | null,"failure_count"?: number,"generation"?: string | null,"last_completed_at"?: string | null,"last_error"?: Json | null,"last_result"?: Json | null,"last_started_at"?: string | null,"last_success_at"?: string | null,"next_run_at"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bucket_lifecycle_states_bucket_id_fkey"
+      columns: ["bucket_id"]
+isOneToOne: true
+      referencedRelation: "buckets"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"buckets": {
                   Row: {
                     "allowed_mime_types": (string)[] | null,"avif_autodetection": boolean | null,"created_at": string | null,"file_size_limit": number | null,"id": string,"lifecycle_configuration": Json | null,"lifecycle_configuration_generation": string | null,"name": string,"owner": string | null,"owner_id": string | null,"public": boolean | null,"type": Database["storage"]['Enums']["buckettype"],"updated_at": string | null,"versioning_status": string
                   }
@@ -1104,6 +1123,19 @@ isOneToOne: false
                   }
                   Update: {
                     "created_at"?: string,"id"?: string,"type"?: Database["storage"]['Enums']["buckettype"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"lifecycle_abandoned_artifacts": {
+                  Row: {
+                    "attempted_at": string,"bucket_id": string,"key": string,"name": string,"version": string | null
+                  }
+                  Insert: {
+                    "attempted_at"?: string,"bucket_id": string,"key": string,"name": string,"version"?: string | null
+                  }
+                  Update: {
+                    "attempted_at"?: string,"bucket_id"?: string,"key"?: string,"name"?: string,"version"?: string | null
                   }
                   Relationships: [
                     
@@ -1218,6 +1250,11 @@ isOneToOne: false
 "can_insert_object":
 { Args: { "bucketid": string,"metadata": Json,"name": string,"owner": string }; Returns: undefined
                            },
+"delete_lifecycle_objects":
+{ Args: { "object_ids": (string)[] }; Returns: {
+              "id": string,"is_delete_marker": boolean,"metadata": Json
+            }[]
+                           },
 "extension":
 { Args: { "name": string }; Returns: string
                            },
@@ -1247,6 +1284,9 @@ isOneToOne: false
                            },
 "operation":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"reconcile_lifecycle_state":
+{ Args: { "policy_changed": boolean,"target_bucket_id": string }; Returns: undefined
                            },
 "search":
 { Args: { "bucketname": string,"delete_markers"?: string,"levels"?: number,"limits"?: number,"noncurrent_versions"?: string,"offsets"?: number,"prefix": string,"search"?: string,"sortcolumn"?: string,"sortorder"?: string }; Returns: {
